@@ -41,8 +41,6 @@ namespace ApiGw.SharedKernel.Extensions
         }
         public static void AddOpenId(WebApplicationBuilder builder)
         {
-
-
             //Register the OpenIddict validation components.
             builder.Services.AddOpenIddict()
                 .AddValidation(options =>
