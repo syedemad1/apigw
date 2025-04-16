@@ -1,0 +1,81 @@
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Client;
+using OpenIddict.Validation;
+using OpenIddict.Validation.AspNetCore;
+using System.Configuration;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+using static System.Net.WebRequestMethods;
+
+
+namespace ApiGw.SharedKernel.Extensions
+{
+    public static class OpenIddictExtensions
+    {
+        public static void ConfigureOpenIddict(this WebApplicationBuilder builder)
+        {
+            // Configure the antiforgery stack to allow extracting
+            // antiforgery tokens from the X-XSRF-TOKEN header.
+            builder.Services.AddAntiforgery(options =>
+            {
+                options.HeaderName = "X-XSRF-TOKEN";
+                options.Cookie.Name = "__Host-X-XSRF-TOKEN";
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            });
+
+            //AddJwtBearer(services);
+
+            AddOpenId(builder);
+            //AddOpenIdConnect(builder);
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.All;
+            });
+        }
+        public static void AddOpenId(WebApplicationBuilder builder)
+        {
+
+
+            //Register the OpenIddict validation components.
+            builder.Services.AddOpenIddict()
+                .AddValidation(options =>
+                {
+                    // Configure the validation parameters, e.g., signing key, issuer, etc.
+                    // Note: the validation handler uses OpenID Connect discovery
+                    //    // to retrieve the address of the introspection endpoint.
+
+                    var authServerOptions = new OpenIddictValidationOptions();
+                    builder.Configuration.GetSection("AuthServerConfiguration").Bind(authServerOptions);
+
+                    options.SetIssuer(authServerOptions.Issuer);
+                    options.AddAudiences(authServerOptions.Audiences.ToArray());
+
+                    // Configure the validation handler to use introspection and register the client
+                    // credentials used when communicating with the remote introspection endpoint.
+                    options.UseIntrospection()
+                            .SetClientId(authServerOptions.ClientId)
+                            .SetClientSecret(authServerOptions.ClientSecret);
+
+                    // Register the System.Net.Http integration.
+                    options.UseSystemNetHttp();
+
+                    // Register the ASP.NET Core host.
+                    options.UseAspNetCore();
+
+                    options.RemoveEventHandler(OpenIddictValidationAspNetCoreHandlers.ExtractAccessTokenFromBodyForm.Descriptor);
+                });
+
+
+            builder.Services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+            builder.Services.AddAuthorization();
+        }
+    }
+}
