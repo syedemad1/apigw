@@ -59,8 +59,6 @@ builder.Services.AddReverseProxy()
 
 var app = builder.Build();
 
-
-
 app.UseRouting();
 
 // configure service locator
