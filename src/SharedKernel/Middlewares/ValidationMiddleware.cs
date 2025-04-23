@@ -83,6 +83,7 @@ namespace ApiGw.SharedKernel.Middlewares
                         retailerDto.RetailerPin = retailerPin;
                         retailerDto.RetailerId = retailerId;
                         retailerDto.ClientId = clientId;
+                        //retailerDto.EwpContextName = 
 
                         context.Request.Headers["x-retailer-dto"] = JsonSerializer.Serialize(retailerDto);
                     }

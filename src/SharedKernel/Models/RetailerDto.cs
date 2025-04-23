@@ -13,5 +13,9 @@ namespace ApiGw.SharedKernel.Models
         public string RetailerPin { get; set; }
         public string ClientId { get; set; }
         public bool IsActive { get; set; } // 0 = false, 1 = true
+        public string ClientType { get; set; }
+        public string EwpContextName { get; set; }
+        public int EwpPort { get; set; }
+        public string? DeviceImei { get; set; }
     }
 }

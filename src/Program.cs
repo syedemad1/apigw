@@ -9,6 +9,7 @@ using System.Net.Http.Headers;
 using ApiGw.SharedKernel.Transforms;
 using ApiGw.SharedKernel.Extensions;
 using ApiGw.SharedKernel.Middlewares;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,15 +29,6 @@ builder.ConfigureOpenIddict();
 builder.Services.AddReverseProxy()
     .AddTransforms(transforms =>
     {
-        //transforms.AddRequestTransform(async transformContext =>
-        //{
-        //    var accessToken = await transformContext.HttpContext.GetTokenAsync("access_token");
-        //    if (accessToken != null)
-        //    {
-        //        transformContext.ProxyRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        //    }
-        //});
-
         transforms.AddRequestTransform(async context =>
         {
             if (context.HttpContext.User?.Identity?.IsAuthenticated == true)

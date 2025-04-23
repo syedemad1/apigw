@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Logging;
 using ApiGw.SharedKernel.DelegationHandler;
 using ApiGw.SharedKernel.Persistence;
+using Microsoft.AspNetCore.Builder;
 
 namespace ApiGw.SharedKernel.Extensions
 {
@@ -86,6 +87,8 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
+            //app.UseSecurityHeaders(GetSecurityHeaderPolicy(app.Environment.IsDevelopment()));
+
             app.UseStatusCodePages();
 
             app.UseCorrelationId();
@@ -110,6 +113,39 @@ namespace ApiGw.SharedKernel.Extensions
             //app.UseSerilogRequestLogging();
 
             app.UseExceptionHandler();
+        }
+        private static HeaderPolicyCollection GetSecurityHeaderPolicy(bool isDev)
+        {
+            var policy = new HeaderPolicyCollection()
+                .AddFrameOptionsDeny()
+                .AddXssProtectionBlock()
+                .AddContentTypeOptionsNoSniff()
+                .AddReferrerPolicyStrictOriginWhenCrossOrigin()
+                .AddCrossOriginOpenerPolicy(builder => builder.SameOrigin())
+                .AddCrossOriginResourcePolicy(builder => builder.SameOrigin())
+                .AddCrossOriginEmbedderPolicy(builder => builder.RequireCorp())
+                .AddContentSecurityPolicy(builder =>
+                {
+                    builder.AddObjectSrc().None();
+                    builder.AddBlockAllMixedContent();
+                    builder.AddImgSrc().Self().From("data:");
+                    builder.AddFontSrc().Self();
+                    builder.AddStyleSrc().Self();
+                    builder.AddBaseUri().Self();
+                    builder.AddFrameAncestors().None();
+
+                    builder.AddScriptSrc()
+                        .Self()
+                        .WithHash256("v8v3RKRPmN4odZ1CWM5gw80QKPCCWMcpNeOmimNL2AA=")
+                        .UnsafeEval();
+                });
+
+            if (!isDev)
+            {
+                policy.AddStrictTransportSecurityMaxAgeIncludeSubDomains(maxAgeInSeconds: 60 * 60 * 24 * 365);
+            }
+
+            return policy;
         }
     }
 }
