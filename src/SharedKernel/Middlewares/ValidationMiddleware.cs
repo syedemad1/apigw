@@ -1,5 +1,6 @@
 ﻿using ApiGw.SharedKernel.Models;
 using AxaFramework.SharedKernel;
+using AxaFramework.SharedKernel.Cryptography;
 using AxaFramework.SharedKernel.Utility;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Caching.Memory;
