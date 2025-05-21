@@ -31,6 +31,7 @@ namespace ApiGw.SharedKernel.Middlewares
         {
             string? pathVal = context.Request.Path.Value;
             // Check if the request path matches the specified route and if the user is authenticated
+            
             if (pathVal != null && pathVal.Contains("/core") && context.User?.Identity?.IsAuthenticated == true)
             {
                 if (!context.Request.Headers.TryGetValue("x-auth", out var xAuthHeader))
