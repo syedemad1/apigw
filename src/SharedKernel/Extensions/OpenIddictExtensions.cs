@@ -73,7 +73,13 @@ namespace ApiGw.SharedKernel.Extensions
 
             builder.Services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
-            builder.Services.AddAuthorization();
+            builder.Services.AddAuthorization(options =>
+            {
+                options.AddPolicy("AllowAnonymous", policy =>
+                {
+                    policy.RequireAssertion(_ => true);
+                });
+            });
         }
     }
 }
