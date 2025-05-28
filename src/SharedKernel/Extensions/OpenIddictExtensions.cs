@@ -29,10 +29,7 @@ namespace ApiGw.SharedKernel.Extensions
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             });
 
-            //AddJwtBearer(services);
-
             AddOpenId(builder);
-            //AddOpenIdConnect(builder);
 
             builder.Services.Configure<ForwardedHeadersOptions>(options =>
             {
@@ -41,25 +38,43 @@ namespace ApiGw.SharedKernel.Extensions
         }
         public static void AddOpenId(WebApplicationBuilder builder)
         {
-            //Register the OpenIddict validation components.
+            // Register the OpenIddict validation components.
             builder.Services.AddOpenIddict()
                 .AddValidation(options =>
                 {
                     // Configure the validation parameters, e.g., signing key, issuer, etc.
                     // Note: the validation handler uses OpenID Connect discovery
-                    //    // to retrieve the address of the introspection endpoint.
+                    // to retrieve the address of the introspection endpoint.
 
                     var authServerOptions = new OpenIddictValidationOptions();
                     builder.Configuration.GetSection("AuthServerConfiguration").Bind(authServerOptions);
 
-                    options.SetIssuer(authServerOptions.Issuer);
+                    if (authServerOptions.Issuer == null || string.IsNullOrEmpty(authServerOptions.Issuer.ToString()))
+                    {
+                        throw new InvalidOperationException("The 'Issuer' configuration value is required but was not provided.");
+                    }
+
+                    options.SetIssuer(authServerOptions.Issuer.ToString());
                     options.AddAudiences(authServerOptions.Audiences.ToArray());
 
                     // Configure the validation handler to use introspection and register the client
                     // credentials used when communicating with the remote introspection endpoint.
+                    string? clientId = authServerOptions.ClientId;
+                    if (string.IsNullOrEmpty(clientId))
+                    {
+                        throw new InvalidOperationException("The 'ClientId' configuration value is required but was not provided.");
+                    }
+
+                    string? clientSecret = authServerOptions.ClientSecret;
+                    if (string.IsNullOrEmpty(clientSecret))
+                    {
+                        throw new InvalidOperationException("The 'ClientSecret' configuration value is required but was not provided.");
+                    }
+
+
                     options.UseIntrospection()
-                            .SetClientId(authServerOptions.ClientId)
-                            .SetClientSecret(authServerOptions.ClientSecret);
+                           .SetClientId(clientId)
+                           .SetClientSecret(clientSecret);
 
                     // Register the System.Net.Http integration.
                     options.UseSystemNetHttp();
@@ -69,7 +84,6 @@ namespace ApiGw.SharedKernel.Extensions
 
                     options.RemoveEventHandler(OpenIddictValidationAspNetCoreHandlers.ExtractAccessTokenFromBodyForm.Descriptor);
                 });
-
 
             builder.Services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
