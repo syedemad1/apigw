@@ -27,7 +27,6 @@ namespace ApiGw.SharedKernel.Extensions
                             .AddSwaggerGen();
 
             builder.ConfigureLogging();
-            builder.ConfigureDatabase();
 
             builder.Services.AddOptions<ProxyConfiguration>()
                .BindConfiguration(ProxyConfiguration.SectionName)
@@ -54,13 +53,6 @@ namespace ApiGw.SharedKernel.Extensions
                 //      .ReadFrom.Configuration(context.Configuration);
 
                 config.ReadFrom.Configuration(context.Configuration);
-            });
-        }
-        private static void ConfigureDatabase(this WebApplicationBuilder builder)
-        {
-            builder.Services.AddDbContext<ProxyDataContext>(options =>
-            {
-                options.UseOracle(builder.Configuration.GetConnectionString("DefaultConnection"));
             });
         }
         private static IServiceCollection ConfigurePresentation(this IServiceCollection services)
