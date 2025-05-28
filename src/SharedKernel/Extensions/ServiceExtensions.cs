@@ -106,8 +106,6 @@ namespace ApiGw.SharedKernel.Extensions
                 ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
             });
 
-            //app.UseSerilogRequestLogging();
-
             app.UseExceptionHandler();
         }
         private static HeaderPolicyCollection GetSecurityHeaderPolicy(bool isDev)
