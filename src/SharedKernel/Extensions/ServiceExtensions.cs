@@ -87,8 +87,6 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
-            //app.UseSecurityHeaders(GetSecurityHeaderPolicy(app.Environment.IsDevelopment()));
-
             app.UseStatusCodePages();
 
             app.UseCorrelationId();
@@ -102,8 +100,6 @@ namespace ApiGw.SharedKernel.Extensions
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-
-
 
             app.MapHealthChecks("health", new HealthCheckOptions
             {
