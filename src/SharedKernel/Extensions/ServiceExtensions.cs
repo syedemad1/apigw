@@ -95,10 +95,17 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
-            if (!(app.Environment.IsDevelopment() && app.Environment.IsStaging()))
-            {
-                app.UseCors("TmbCorsPolicy"); // allow credentials
-            }
+            //if (!(app.Environment.IsDevelopment() && app.Environment.IsStaging()))
+            //{
+            //    app.UseCors("TmbCorsPolicy"); // allow credentials
+            //}
+
+            // global cors policy
+            app.UseCors(x => x
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .SetIsOriginAllowed(origin => true) // allow any origin
+                .AllowCredentials()); // allow credentials
 
             app.UseStatusCodePages();
 
