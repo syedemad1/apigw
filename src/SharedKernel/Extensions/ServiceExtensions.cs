@@ -24,6 +24,7 @@ namespace ApiGw.SharedKernel.Extensions
                             .AddHeaderPropagation()
                             .ConfigurePresentation()
                             .ConfigureExceptionHandler()
+                            .ConfigureCors()
                             .AddSwaggerGen();
 
             builder.ConfigureLogging();
@@ -35,6 +36,11 @@ namespace ApiGw.SharedKernel.Extensions
             builder.Services.AddMemoryCache();
 
             builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<ProxyConfiguration>>().Value);
+        }
+        private static IServiceCollection ConfigureCors(this IServiceCollection services)
+        {
+            services.AddCors();
+            return services;
         }
         private static IServiceCollection ConfigureExceptionHandler(this IServiceCollection services)
         {
@@ -79,6 +85,12 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
+            app.UseCors(x => x
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .SetIsOriginAllowed(origin => true) // allow any origin
+                .AllowCredentials()); // allow credentials
+
             app.UseStatusCodePages();
 
             app.UseCorrelationId();
