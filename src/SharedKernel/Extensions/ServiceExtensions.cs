@@ -24,7 +24,6 @@ namespace ApiGw.SharedKernel.Extensions
                             .AddHeaderPropagation()
                             .ConfigurePresentation()
                             .ConfigureExceptionHandler()
-                            .ConfigureCors()
                             .AddSwaggerGen();
 
             builder.ConfigureLogging();
@@ -34,13 +33,27 @@ namespace ApiGw.SharedKernel.Extensions
                .ValidateOnStart();
 
             builder.Services.AddMemoryCache();
+            builder.ConfigureCors();
 
             builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<ProxyConfiguration>>().Value);
         }
-        private static IServiceCollection ConfigureCors(this IServiceCollection services)
+        private static void ConfigureCors(this WebApplicationBuilder builder)
         {
-            services.AddCors();
-            return services;
+            if (!(builder.Environment.IsDevelopment() && builder.Environment.IsStaging()))
+            {
+                string? domainName = builder.Configuration["Domain"];
+
+                if (string.IsNullOrEmpty(domainName)) { throw new NotImplementedException("Cors domain not defined in config"); }
+
+                builder.Services.AddCors(options =>
+                {
+                    options.AddPolicy("TmbCorsPolicy",
+                        builder => builder.WithOrigins(domainName)
+                                          .AllowAnyMethod()
+                                          .AllowAnyHeader()
+                                          .AllowCredentials());
+                });
+            }
         }
         private static IServiceCollection ConfigureExceptionHandler(this IServiceCollection services)
         {
@@ -55,9 +68,6 @@ namespace ApiGw.SharedKernel.Extensions
 
             builder.Host.UseSerilog((context, config) =>
             {
-                //config.Enrich.WithCorrelationIdHeader("x-correlation-id")
-                //      .ReadFrom.Configuration(context.Configuration);
-
                 config.ReadFrom.Configuration(context.Configuration);
             });
         }
@@ -85,11 +95,10 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
-            app.UseCors(x => x
-                .AllowAnyMethod()
-                .AllowAnyHeader()
-                .SetIsOriginAllowed(origin => true) // allow any origin
-                .AllowCredentials()); // allow credentials
+            if (!(app.Environment.IsDevelopment() && app.Environment.IsStaging()))
+            {
+                app.UseCors("TmbCorsPolicy"); // allow credentials
+            }
 
             app.UseStatusCodePages();
 
