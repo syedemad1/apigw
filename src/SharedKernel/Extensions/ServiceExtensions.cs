@@ -39,7 +39,7 @@ namespace ApiGw.SharedKernel.Extensions
         }
         private static void ConfigureCors(this WebApplicationBuilder builder)
         {
-            if (!(builder.Environment.IsDevelopment() && builder.Environment.IsStaging()))
+            if (!builder.Environment.IsDevelopment() && !builder.Environment.IsStaging())
             {
                 string? domainName = builder.Configuration["Domain"];
 
