@@ -61,7 +61,42 @@ namespace ApiGw.SharedKernel.Transforms
                     //// Add your custom key-value pairs
                     //var additionalData = "client_id=RetailerApp&client_secret=retailerapp_secret"; // Replace with actual key-value pair(s)
                     //var additionalData = $"client_id={clientId}&client_secret=dummy_secret&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                    var additionalData = $"grant_type=password&username=dummy&password=dummy&scope=openid offline_access api"; // Replace with actual key-value pair(s)
+                    var additionalData = $"grant_type=password&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
+                                                                                                                               //var additionalData = "client_id=dummyapp&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
+                    if (!string.IsNullOrEmpty(content) && content.Contains("refresh_token"))
+                    {
+                        additionalData = "";
+                    }
+
+
+                    var updatedBody = string.IsNullOrEmpty(content)
+                        ? additionalData
+                        : $"{content}&{additionalData}";
+
+                    //// Update the proxy request content
+                    transformContext.ProxyRequest.Content = new StringContent(
+                        updatedBody,
+                        Encoding.UTF8,
+                        "application/x-www-form-urlencoded");
+
+                    // Update Content-Length header
+                    transformContext.ProxyRequest.Content.Headers.ContentLength = updatedBody.Length;
+                }
+
+                if (request.ContentType != null && request.ContentType.Contains("application/x-www-form-urlencoded")
+               && !string.IsNullOrWhiteSpace(request.Path.Value) && request.Path.Value.Contains("connect/magicbox"))
+                {
+                    request.EnableBuffering();
+                    var requestReader = new StreamReader(request.Body);
+                    var content = await requestReader.ReadToEndAsync();
+
+                    request.Body.Position = 0;
+
+
+                    //// Add your custom key-value pairs
+                    //var additionalData = "client_id=RetailerApp&client_secret=retailerapp_secret"; // Replace with actual key-value pair(s)
+                    //var additionalData = $"client_id={clientId}&client_secret=dummy_secret&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
+                    var additionalData = $"scope=openid offline_access"; // Replace with actual key-value pair(s)
                                                                                                                                //var additionalData = "client_id=dummyapp&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
                     if (!string.IsNullOrEmpty(content) && content.Contains("refresh_token"))
                     {

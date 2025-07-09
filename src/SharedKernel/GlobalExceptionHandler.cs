@@ -1,4 +1,5 @@
-﻿using AxaFramework.SharedKernel.Exceptions;
+﻿using AxaFramework.SharedKernel;
+using AxaFramework.SharedKernel.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,48 +10,22 @@ using System.ServiceModel;
 
 namespace ApiGw.SharedKernel;
 
-public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger, IProblemDetailsService problemDetailsService) : IExceptionHandler
+public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        logger.LogError(
-            "Error Message: {ExceptionMessage}, Time of occurrence {Time}",
-            exception.Message, DateTime.UtcNow);
+        logger.LogError("Error Message: {ExceptionMessage}, Time of Occurrence {Time}", exception.Message, DateTime.Now);
 
-        var problemDetails = exception switch
-        {
-            NotFoundException nf => new ProblemDetails
-            {
-                Title = "NotFound",
-                Detail = nf.Message,
-                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
-                Status = StatusCodes.Status404NotFound
-            },
-            BadRequestException br => new ProblemDetails
-            {
-                Title = "BadRequest",
-                Detail = br.Message,
-                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",
-                Status = StatusCodes.Status400BadRequest,
-                Extensions = new Dictionary<string, object?>
-                {
-                    { "errors", br.Errors }
-                }
-            },
-            _ => new ProblemDetails
-            {
-                Title = "Server error",
-                Type = "https://tools.ietf.org/html/rfc7231#section-6.6.1",
-                Detail = exception.Message,
-                Status = StatusCodes.Status500InternalServerError
-            }
-        };
+        // Create your custom error response object
+        var errorResponse = AxaResult.Failure(new AxaError("AXA-2035", "Other vendor software related error", ErrorType.Failure));
 
-        return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
-        {
-            Exception = exception,
-            HttpContext = httpContext,
-            ProblemDetails = problemDetails
-        });
+        // Always return 200
+        httpContext.Response.StatusCode = StatusCodes.Status200OK;
+        httpContext.Response.ContentType = "application/json";
+
+        // Write the JSON response
+        await httpContext.Response.WriteAsJsonAsync(errorResponse, cancellationToken: cancellationToken);
+
+        return true; // Indicate exception was handled
     }
 }

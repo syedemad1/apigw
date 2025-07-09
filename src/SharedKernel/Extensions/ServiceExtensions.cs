@@ -10,6 +10,8 @@ using Microsoft.IdentityModel.Logging;
 using ApiGw.SharedKernel.DelegationHandler;
 using ApiGw.SharedKernel.Persistence;
 using Microsoft.AspNetCore.Builder;
+using ApiGw.SharedKernel.Caching;
+using ApiGw.SharedKernel.External.AuthServer;
 
 namespace ApiGw.SharedKernel.Extensions
 {
@@ -27,6 +29,7 @@ namespace ApiGw.SharedKernel.Extensions
                             .AddSwaggerGen();
 
             builder.ConfigureLogging();
+            builder.RegisterHttpClients();
 
             builder.Services.AddOptions<ProxyConfiguration>()
                .BindConfiguration(ProxyConfiguration.SectionName)
@@ -34,8 +37,46 @@ namespace ApiGw.SharedKernel.Extensions
 
             builder.Services.AddMemoryCache();
             builder.ConfigureCors();
+            builder.ConfigureCache();
 
             builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<ProxyConfiguration>>().Value);
+        }
+        private static void ConfigureCache(this WebApplicationBuilder builder)
+        {
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSingleton<ICacheService, CacheService>();
+
+            if (!builder.Environment.IsDevelopment() && !builder.Environment.IsStaging())
+            {
+                builder.Services.AddStackExchangeRedisCache(options =>
+                {
+                    string redisUrl = Environment.GetEnvironmentVariable("REDIS_SERVER_URL") ?? throw new NotImplementedException("redis url not defined");
+                    string redisPassword = Environment.GetEnvironmentVariable("REDIS_PASS") ?? throw new NotImplementedException("redis password not defined");
+                    options.Configuration = redisUrl;
+                    options.ConfigurationOptions = new StackExchange.Redis.ConfigurationOptions
+                    {
+                        EndPoints = { redisUrl },
+                        Password = redisPassword
+                    };
+
+                    options.InstanceName = "apigw_"; // Optional prefix for cache keys
+                });
+            }
+        }
+        private static void RegisterHttpClients(this WebApplicationBuilder builder)
+        {            
+            // ******************************************************//
+
+            builder.Services.AddHttpClient<AuthServerHttpClient>((sp, client) =>
+            {
+                string _baseUrl = builder.Configuration["AuthServerUrl"] ?? throw new NotImplementedException("Auth server url not defined in config");
+                client.BaseAddress = new Uri(_baseUrl);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            })
+            .AddHttpMessageHandler<LoggingHandler>()
+            .AddHeaderPropagation()
+            .AddStandardResilienceHandler();
         }
         private static void ConfigureCors(this WebApplicationBuilder builder)
         {

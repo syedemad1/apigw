@@ -1,4 +1,5 @@
-﻿using ApiGw.SharedKernel.Models;
+﻿using ApiGw.SharedKernel.Caching;
+using ApiGw.SharedKernel.Models;
 using AxaFramework.SharedKernel;
 using AxaFramework.SharedKernel.Cryptography;
 using AxaFramework.SharedKernel.Utility;
@@ -6,25 +7,26 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using OpenIddict.Server.AspNetCore;
+using System.Globalization;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace ApiGw.SharedKernel.Middlewares
 {
     public class ValidationMiddleware
     {
         private readonly RequestDelegate _next;
-        private readonly IMemoryCache _cache;
-        private readonly TimeSpan _nonceLifetime; // Nonce expiration time
-        private readonly TimeSpan _requestLifeTime; // Nonce expiration time
+        private readonly ICacheService _cache;
         private readonly ILogger<ValidationMiddleware> _logger;
+        private readonly ProxyConfiguration _proxyConfig;
 
-        public ValidationMiddleware(ILogger<ValidationMiddleware> logger, RequestDelegate next, IMemoryCache cache, ProxyConfiguration configuration)
+
+        public ValidationMiddleware(ILogger<ValidationMiddleware> logger, RequestDelegate next, ICacheService cacheService, ProxyConfiguration configuration)
         {
             _next = next;
-            _cache = cache;
-            _nonceLifetime = TimeSpan.FromMinutes(configuration.NonceLifetime);
-            _requestLifeTime = TimeSpan.FromMinutes(configuration.RequestLifetime);
+            _cache = cacheService;
             _logger = logger;
+            _proxyConfig = configuration;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -36,18 +38,31 @@ namespace ApiGw.SharedKernel.Middlewares
             {
                 if (!context.Request.Headers.TryGetValue("x-auth", out var xAuthHeader))
                 {
-                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    await context.Response.WriteAsync("Missing x-auth header.");
+                    // Create your custom error response object
+                    var errorResponse = AxaResult.Failure(new AxaError(ApiCodes.x_auth_missing, "Mandatory auth header value missing", ErrorType.Failure));
+
+                    // Always return 200
+                    context.Response.StatusCode = StatusCodes.Status200OK;
+                    context.Response.ContentType = "application/json";
+
+                    // Write the JSON response
+                    await context.Response.WriteAsJsonAsync(errorResponse);
                     return;
                 }
 
                 // Check if the x-compute header is present
                 if (!context.Request.Headers.ContainsKey("x-compute"))
                 {
-                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    await context.Response.WriteAsync("Missing x-compute header");
+                    var errorResponse = AxaResult.Failure(new AxaError(ApiCodes.x_compute_missing, "Mandatory compute header value missing", ErrorType.Failure));
+
+                    // Always return 200
+                    context.Response.StatusCode = StatusCodes.Status200OK;
+                    context.Response.ContentType = "application/json";
+
+                    // Write the JSON response
+                    await context.Response.WriteAsJsonAsync(errorResponse);
                     return;
-                }
+                }                
 
                 // 1. Validate the nonce and timestamp in the x-auth header
                 // 2. Need to extract retailerid and retailerPin from x-auth for subsequent reuquests
@@ -57,20 +72,39 @@ namespace ApiGw.SharedKernel.Middlewares
                     var clientId = claims.FirstOrDefault(c => c.Type == "client-id")?.Value;
                     var clientKey = claims.FirstOrDefault(c => c.Type == "client-key")?.Value;
                     var retailerDtoClaim = claims.FirstOrDefault(c => c.Type == "retailer-dto")?.Value;
+                    var sessionId = claims.FirstOrDefault(c => c.Type == "session_id")?.Value;
 
                     var xAuthValidRes = HeaderUtility.ParseXauthHeader(_logger, Convert.ToString(xAuthHeader), clientKey);
                     if (xAuthValidRes.IsFailure)
                     {
-                        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                        await context.Response.WriteAsync(JsonSerializer.Serialize(xAuthValidRes.Error));
+                        var errorResponse = AxaResult.Failure(xAuthValidRes.Error);
+
+                        // Always return 200
+                        context.Response.StatusCode = StatusCodes.Status200OK;
+                        context.Response.ContentType = "application/json";
+
+                        // Write the JSON response
+                        await context.Response.WriteAsJsonAsync(errorResponse);
                         return;
                     }
 
-
-                    string timestamp = xAuthValidRes.Value.Timestamp;
-                    string nonce = xAuthValidRes.Value.Nonce;
+                    string? timestamp = xAuthValidRes.Value.Timestamp;
+                    string? nonce = xAuthValidRes.Value.Nonce;
                     string retailerId = xAuthValidRes.Value.RetailerId;
                     string retailerPin = xAuthValidRes.Value.RetailerPin;
+
+                    if (_proxyConfig.ValidateRequest && !await IsValidRequest(_cache, _proxyConfig, nonce, timestamp))
+                    {
+                        var errorResponse = AxaResult.Failure(new AxaError(ApiCodes.replay_attack, "The request is invalid or expired", ErrorType.Failure));
+
+                        // Always return 200
+                        context.Response.StatusCode = StatusCodes.Status200OK;
+                        context.Response.ContentType = "application/json";
+
+                        // Write the JSON response
+                        await context.Response.WriteAsJsonAsync(errorResponse);
+                        return;
+                    }
 
                     if (clientId != null && retailerDtoClaim != null)
                     {
@@ -95,42 +129,34 @@ namespace ApiGw.SharedKernel.Middlewares
             await _next(context);
         }
 
-        //public bool IsValidateRequest(string timestamp, string nonce)
-        //{
+        public static async Task<bool> IsValidRequest(ICacheService cacheService, ProxyConfiguration configuration, string nonce, string requestTimeStamp)
+        {
+            int requestMaxAgeInSeconds = configuration.RequestMaxAgeSeconds;
+            int nonceExpiryMinutes = configuration.NonceLifetimeMinutes;
 
-        //    var parts = xAuthHeader.ToString().Split(':');
-        //    if (parts.Length != 2)
-        //    {
-        //        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        //        await context.Response.WriteAsync("Invalid x-auth header format.");
-        //        return;
-        //    }
+            string? vNonce = await cacheService.GetAsync<string>(nonce);
+            if (!string.IsNullOrEmpty(vNonce))
+            {
+                return false;
+            }            
 
-        //    var nonce = parts[0];
-        //    if (!DateTime.TryParse(parts[1], out var timestamp))
-        //    {
-        //        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        //        await context.Response.WriteAsync("Invalid timestamp in x-auth header.");
-        //        return;
-        //    }
+            DateTime dtmRequest = DateTime.ParseExact(requestTimeStamp, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            dtmRequest = DateTime.SpecifyKind(dtmRequest, DateTimeKind.Utc);
 
-        //    var currentTime = DateTime.UtcNow;
-        //    if (currentTime - timestamp > _nonceLifetime)
-        //    {
-        //        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        //        await context.Response.WriteAsync("Request has expired.");
-        //        return;
-        //    }
+            DateTime epochStart = DateTime.UnixEpoch;
+            TimeSpan currentTs = DateTime.UtcNow - epochStart;
+            var serverTotalSeconds = Convert.ToInt64(currentTs.TotalSeconds);
 
-        //    if (_cache.TryGetValue(nonce, out _))
-        //    {
-        //        context.Response.StatusCode = StatusCodes.Status400BadRequest;
-        //        await context.Response.WriteAsync("Nonce has already been used.");
-        //        return;
-        //    }
+            TimeSpan requestTs = dtmRequest - epochStart;
+            var requestTotalSeconds = Convert.ToInt64(requestTs.TotalSeconds);
 
-        //    // Store the nonce in the cache
-        //    _cache.Set(nonce, true, _nonceLifetime);
-        //}
+            if ((serverTotalSeconds - requestTotalSeconds) > requestMaxAgeInSeconds)
+            {
+                return false;
+            }
+
+            await cacheService.SetAsync(nonce, requestTimeStamp, nonceExpiryMinutes, new CancellationToken());
+            return true;
+        }
     }
 }

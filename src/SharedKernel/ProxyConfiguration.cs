@@ -3,7 +3,8 @@
     public class ProxyConfiguration
     {
         public const string SectionName = "ProxyConfiguration";
-        public int RequestLifetime { get; set; } = 5;
-        public int NonceLifetime { get; set; } = 5;
+        public int RequestMaxAgeSeconds { get; set; } = 6000;
+        public int NonceLifetimeMinutes { get; set; } = 5;
+        public bool ValidateRequest {  get; set; } = false;
     }
 }
