@@ -13,13 +13,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.WebHost.ConfigureKestrel(opts =>
-{
-    opts.Limits.MaxConcurrentConnections = 10000;
-    opts.Limits.MaxConcurrentUpgradedConnections = 10000;
-    opts.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(2);
-});
-
 builder.Services.AddHttpLogging(options =>
 {
     options.CombineLogs = true; 
