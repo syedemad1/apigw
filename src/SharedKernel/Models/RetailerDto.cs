@@ -17,5 +17,6 @@ namespace ApiGw.SharedKernel.Models
         public string EwpContextName { get; set; }
         public int EwpPort { get; set; }
         public string? DeviceImei { get; set; }
+        public string? ClientName { get; set; }
     }
 }
