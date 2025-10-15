@@ -88,12 +88,12 @@ namespace ApiGw.SharedKernel.Extensions
         }
         private static void ConfigureLogging(this WebApplicationBuilder builder)
         {
-            builder.Services.AddTransient<LoggingHandler>();
+            //builder.Services.AddTransient<LoggingHandler>();
 
-            builder.Host.UseSerilog((context, config) =>
-            {
-                config.ReadFrom.Configuration(context.Configuration);
-            });
+            //builder.Host.UseSerilog((context, config) =>
+            //{
+            //    config.ReadFrom.Configuration(context.Configuration);
+            //});
         }
         private static IServiceCollection ConfigurePresentation(this IServiceCollection services)
         {
