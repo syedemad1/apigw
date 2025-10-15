@@ -45,16 +45,7 @@ namespace ApiGw.SharedKernel.Extensions
             builder.Services.AddOpenIddict()
                  .AddClient(options =>
                  {
-                     options.UseSystemNetHttp()
-                            .SetHttpResiliencePipeline(builder => builder.AddRetry(new HttpRetryStrategyOptions
-                            {
-                                DelayGenerator = static arguments => new(
-                                    TimeSpan.FromSeconds(Math.Pow(2, arguments.AttemptNumber))),
-                                MaxRetryAttempts = 4,
-                                ShouldHandle = static arguments => new(
-                                    HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
-                                    arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
-                            }))
+                     options.UseSystemNetHttp()                            
                             .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
                  })
                 .AddValidation(options =>
@@ -94,16 +85,7 @@ namespace ApiGw.SharedKernel.Extensions
                            .SetClientSecret(clientSecret);
 
                     // Register the System.Net.Http integration.
-                    options.UseSystemNetHttp()
-                           .SetHttpResiliencePipeline(builder => builder.AddRetry(new HttpRetryStrategyOptions
-                           {
-                               DelayGenerator = static arguments => new(
-                                   TimeSpan.FromSeconds(Math.Pow(2, arguments.AttemptNumber))),
-                               MaxRetryAttempts = 4,
-                               ShouldHandle = static arguments => new(
-                                   HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
-                                   arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
-                           }))
+                    options.UseSystemNetHttp()                          
                            .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
 
                     // Register the ASP.NET Core host.
