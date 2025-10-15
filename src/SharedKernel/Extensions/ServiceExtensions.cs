@@ -45,24 +45,7 @@ namespace ApiGw.SharedKernel.Extensions
         {
             builder.Services.AddDistributedMemoryCache();
             builder.Services.AddMemoryCache();
-            builder.Services.AddSingleton<ICacheService, CacheService>();
-
-            if (!builder.Environment.IsDevelopment() && !builder.Environment.IsStaging())
-            {
-                builder.Services.AddStackExchangeRedisCache(options =>
-                {
-                    string redisUrl = Environment.GetEnvironmentVariable("REDIS_SERVER_URL") ?? throw new NotImplementedException("redis url not defined");
-                    string redisPassword = Environment.GetEnvironmentVariable("REDIS_PASS") ?? throw new NotImplementedException("redis password not defined");
-                    options.Configuration = redisUrl;
-                    options.ConfigurationOptions = new StackExchange.Redis.ConfigurationOptions
-                    {
-                        EndPoints = { redisUrl },
-                        Password = redisPassword
-                    };
-
-                    options.InstanceName = "apigw_"; // Optional prefix for cache keys
-                });
-            }
+            builder.Services.AddSingleton<ICacheService, CacheService>();            
         }
         private static void RegisterHttpClients(this WebApplicationBuilder builder)
         {            
