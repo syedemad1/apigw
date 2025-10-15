@@ -15,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxConcurrentConnections = 10000; // Adjust as needed
+    options.Limits.MaxConcurrentConnections = null; // Adjust as needed
     options.Limits.MaxConcurrentUpgradedConnections = 10000;
 });
 
