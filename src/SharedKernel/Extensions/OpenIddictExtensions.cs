@@ -54,7 +54,8 @@ namespace ApiGw.SharedKernel.Extensions
                                 ShouldHandle = static arguments => new(
                                     HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
                                     arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
-                            }));
+                            }))
+                            .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
                  })
                 .AddValidation(options =>
                 {
@@ -102,7 +103,8 @@ namespace ApiGw.SharedKernel.Extensions
                                ShouldHandle = static arguments => new(
                                    HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
                                    arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
-                           }));
+                           }))
+                           .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
 
                     // Register the ASP.NET Core host.
                     options.UseAspNetCore();
