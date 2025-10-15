@@ -2,12 +2,15 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Client;
 using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
+using Polly;
 using System.Configuration;
+using System.Net;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using static System.Net.WebRequestMethods;
 
@@ -40,6 +43,19 @@ namespace ApiGw.SharedKernel.Extensions
         {
             // Register the OpenIddict validation components.
             builder.Services.AddOpenIddict()
+                 .AddClient(options =>
+                 {
+                     options.UseSystemNetHttp()
+                            .SetHttpResiliencePipeline(builder => builder.AddRetry(new HttpRetryStrategyOptions
+                            {
+                                DelayGenerator = static arguments => new(
+                                    TimeSpan.FromSeconds(Math.Pow(2, arguments.AttemptNumber))),
+                                MaxRetryAttempts = 4,
+                                ShouldHandle = static arguments => new(
+                                    HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
+                                    arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
+                            }));
+                 })
                 .AddValidation(options =>
                 {
                     // Configure the validation parameters, e.g., signing key, issuer, etc.
@@ -78,7 +94,15 @@ namespace ApiGw.SharedKernel.Extensions
 
                     // Register the System.Net.Http integration.
                     options.UseSystemNetHttp()
-                           .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
+                           .SetHttpResiliencePipeline(builder => builder.AddRetry(new HttpRetryStrategyOptions
+                           {
+                               DelayGenerator = static arguments => new(
+                                   TimeSpan.FromSeconds(Math.Pow(2, arguments.AttemptNumber))),
+                               MaxRetryAttempts = 4,
+                               ShouldHandle = static arguments => new(
+                                   HttpClientResiliencePredicates.IsTransient(arguments.Outcome) ||
+                                   arguments.Outcome.Result?.StatusCode is HttpStatusCode.NotFound)
+                           }));
 
                     // Register the ASP.NET Core host.
                     options.UseAspNetCore();
