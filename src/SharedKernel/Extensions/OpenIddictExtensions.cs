@@ -86,9 +86,9 @@ namespace ApiGw.SharedKernel.Extensions
                            .SetClientSecret(clientSecret);
 
                     // Register the System.Net.Http integration.
-                    options.UseSystemNetHttp()                          
+                    options.UseSystemNetHttp()
                            .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3))
-                           .ConfigureHttpClientHandler(options => options.MaxConnectionsPerServer = 300);
+                           .ConfigureHttpClientHandler(options => options.MaxConnectionsPerServer = 300); 
 
                     // Register the ASP.NET Core host.
                     options.UseAspNetCore();
