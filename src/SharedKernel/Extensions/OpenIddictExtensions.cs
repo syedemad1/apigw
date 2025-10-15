@@ -46,7 +46,8 @@ namespace ApiGw.SharedKernel.Extensions
                  .AddClient(options =>
                  {
                      options.UseSystemNetHttp()                            
-                            .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
+                            .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3))
+                            .ConfigureHttpClientHandler(options => options.MaxConnectionsPerServer = 300);
                  })
                 .AddValidation(options =>
                 {
@@ -86,7 +87,8 @@ namespace ApiGw.SharedKernel.Extensions
 
                     // Register the System.Net.Http integration.
                     options.UseSystemNetHttp()                          
-                           .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3));
+                           .ConfigureHttpClient(options => options.Timeout = TimeSpan.FromMinutes(3))
+                           .ConfigureHttpClientHandler(options => options.MaxConnectionsPerServer = 300);
 
                     // Register the ASP.NET Core host.
                     options.UseAspNetCore();
