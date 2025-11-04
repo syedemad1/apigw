@@ -51,15 +51,15 @@ namespace ApiGw.SharedKernel.Extensions
         {            
             // ******************************************************//
 
-            builder.Services.AddHttpClient<AuthServerHttpClient>((sp, client) =>
-            {
-                string _baseUrl = builder.Configuration["AuthServerUrl"] ?? throw new NotImplementedException("Auth server url not defined in config");
-                client.BaseAddress = new Uri(_baseUrl);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
-            })
-            .AddHttpMessageHandler<LoggingHandler>()
-            .AddHeaderPropagation()
-            .AddStandardResilienceHandler();
+            //builder.Services.AddHttpClient<AuthServerHttpClient>((sp, client) =>
+            //{
+            //    string _baseUrl = builder.Configuration["AuthServerUrl"] ?? throw new NotImplementedException("Auth server url not defined in config");
+            //    client.BaseAddress = new Uri(_baseUrl);
+            //    client.DefaultRequestHeaders.Add("Accept", "application/json");
+            //})
+            //.AddHttpMessageHandler<LoggingHandler>()
+            //.AddHeaderPropagation()
+            //.AddStandardResilienceHandler();
         }
         private static void ConfigureCors(this WebApplicationBuilder builder)
         {
