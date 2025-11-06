@@ -29,7 +29,6 @@ namespace ApiGw.SharedKernel.Extensions
                             .AddSwaggerGen();
 
             builder.ConfigureLogging();
-            builder.RegisterHttpClients();
 
             builder.Services.AddOptions<ProxyConfiguration>()
                .BindConfiguration(ProxyConfiguration.SectionName)
@@ -47,20 +46,7 @@ namespace ApiGw.SharedKernel.Extensions
             builder.Services.AddMemoryCache();
             builder.Services.AddSingleton<ICacheService, CacheService>();            
         }
-        private static void RegisterHttpClients(this WebApplicationBuilder builder)
-        {            
-            // ******************************************************//
 
-            builder.Services.AddHttpClient<AuthServerHttpClient>((sp, client) =>
-            {
-                string _baseUrl = builder.Configuration["AuthServerUrl"] ?? throw new NotImplementedException("Auth server url not defined in config");
-                client.BaseAddress = new Uri(_baseUrl);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
-            })
-            .AddHttpMessageHandler<LoggingHandler>()
-            .AddHeaderPropagation()
-            .AddStandardResilienceHandler();
-        }
         private static void ConfigureCors(this WebApplicationBuilder builder)
         {
             if (!builder.Environment.IsDevelopment() && !builder.Environment.IsStaging())
@@ -119,11 +105,6 @@ namespace ApiGw.SharedKernel.Extensions
 
         public static void RegisterMiddlewares(this WebApplication app)
         {
-            //if (!(app.Environment.IsDevelopment() && app.Environment.IsStaging()))
-            //{
-            //    app.UseCors("TmbCorsPolicy"); // allow credentials
-            //}
-
             // global cors policy
             app.UseCors(x => x
                 .AllowAnyMethod()
@@ -151,39 +132,6 @@ namespace ApiGw.SharedKernel.Extensions
             });
 
             app.UseExceptionHandler();
-        }
-        private static HeaderPolicyCollection GetSecurityHeaderPolicy(bool isDev)
-        {
-            var policy = new HeaderPolicyCollection()
-                .AddFrameOptionsDeny()
-                .AddXssProtectionBlock()
-                .AddContentTypeOptionsNoSniff()
-                .AddReferrerPolicyStrictOriginWhenCrossOrigin()
-                .AddCrossOriginOpenerPolicy(builder => builder.SameOrigin())
-                .AddCrossOriginResourcePolicy(builder => builder.SameOrigin())
-                .AddCrossOriginEmbedderPolicy(builder => builder.RequireCorp())
-                .AddContentSecurityPolicy(builder =>
-                {
-                    builder.AddObjectSrc().None();
-                    builder.AddBlockAllMixedContent();
-                    builder.AddImgSrc().Self().From("data:");
-                    builder.AddFontSrc().Self();
-                    builder.AddStyleSrc().Self();
-                    builder.AddBaseUri().Self();
-                    builder.AddFrameAncestors().None();
-
-                    builder.AddScriptSrc()
-                        .Self()
-                        .WithHash256("v8v3RKRPmN4odZ1CWM5gw80QKPCCWMcpNeOmimNL2AA=")
-                        .UnsafeEval();
-                });
-
-            if (!isDev)
-            {
-                policy.AddStrictTransportSecurityMaxAgeIncludeSubDomains(maxAgeInSeconds: 60 * 60 * 24 * 365);
-            }
-
-            return policy;
         }
     }
 }

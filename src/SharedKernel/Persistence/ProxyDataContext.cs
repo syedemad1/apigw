@@ -7,10 +7,6 @@ namespace ApiGw.SharedKernel.Persistence
         public ProxyDataContext(DbContextOptions<ProxyDataContext> options)
             : base(options)
         {
-        }
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-        }
+        }        
     }
 }

@@ -69,5 +69,6 @@ app.UseMiddleware<ValidationMiddleware>();
 app.MapReverseProxy();
 
 app.UseHttpLogging();
+app.MapGet("/Hello_World", () => "Hello World!");
 
 await app.RunAsync();

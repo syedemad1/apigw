@@ -10,7 +10,6 @@ namespace ApiGw.SharedKernel.DelegationHandler
 {
     public class LoggingHandler : DelegatingHandler
     {
-        private readonly Random _random = new();
         private readonly ILogger<LoggingHandler> _logger;
 
         public LoggingHandler(ILogger<LoggingHandler> logger)
@@ -29,7 +28,7 @@ namespace ApiGw.SharedKernel.DelegationHandler
             if (request.Content != null)
             {
                 StringBuilder sbHeader = new StringBuilder();
-                if (request.Headers != null && request.Headers.Count() > 0)
+                if (request.Headers != null && request.Headers.Any())
                 {
                     foreach (var (headerKey, headerValue) in request.Headers.ToList())
                     {
@@ -37,7 +36,7 @@ namespace ApiGw.SharedKernel.DelegationHandler
                     }
                 }
 
-                var requestBody = await request.Content.ReadAsStringAsync();
+                var requestBody = await request.Content.ReadAsStringAsync(cancellationToken);
                 _logger.LogInformation("Request Content: {RequestHeaders} {RequestBody}", sbHeader.ToString(), requestBody);
             }
 
@@ -47,7 +46,7 @@ namespace ApiGw.SharedKernel.DelegationHandler
 
             if (response.Content != null)
             {
-                var responseBody = await response.Content.ReadAsStringAsync();
+                var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
                 _logger.LogInformation("Response Content with status {StatusCode} {ResponseBody} in {ElapsedMilliseconds} ms", response.StatusCode, responseBody, stopwatch.ElapsedMilliseconds);
             }
 
