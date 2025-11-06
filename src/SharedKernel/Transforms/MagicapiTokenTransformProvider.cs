@@ -9,7 +9,7 @@ using Yarp.ReverseProxy.Transforms.Builder;
 
 namespace ApiGw.SharedKernel.Transforms
 {
-    public class MagicapiTokenTransformProvider : ITransformProvider
+    public class MagicapiTokenTransformProvider(IConfiguration configuration) : ITransformProvider
     {
         public void ValidateRoute(TransformRouteValidationContext context)
         {
@@ -43,7 +43,7 @@ namespace ApiGw.SharedKernel.Transforms
                 string? additionalData = null;
                 if (path.Contains("connect/eagent") || path.Contains("connect/apigw"))
                 {
-                    additionalData = "grant_type=password&username=dummy&password=dummy&scope=openid offline_access";
+                    additionalData = $"grant_type=password&username=dummy&password={configuration.GetValue<string>("ClientDummyPassword") ?? "dummy"}&scope=openid offline_access";
                 }
                 else if (path.Contains("connect/magicbox"))
                 {
