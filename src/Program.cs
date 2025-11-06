@@ -13,6 +13,12 @@ using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//builder.WebHost.ConfigureKestrel(options =>
+//{
+//    options.Limits.MaxConcurrentConnections = null; // Adjust as needed
+//    options.Limits.MaxConcurrentUpgradedConnections = 10000;
+//});
+
 builder.Services.AddHttpLogging(options =>
 {
     options.CombineLogs = true; 
@@ -69,5 +75,6 @@ app.UseMiddleware<ValidationMiddleware>();
 app.MapReverseProxy();
 
 app.UseHttpLogging();
+app.MapGet("/Hello_World", () => "Hello World!");
 
 await app.RunAsync();
