@@ -14,24 +14,18 @@ namespace ApiGw.SharedKernel.Transforms
         public void ValidateRoute(TransformRouteValidationContext context)
         {
             // Check all routes for a custom property and validate the associated transform data.
-            if (context.Route.Metadata?.TryGetValue("CustomMetadata", out var value) ?? false)
+            if ((context.Route.Metadata?.TryGetValue("CustomMetadata", out var value) ?? false) && string.IsNullOrEmpty(value))
             {
-                if (string.IsNullOrEmpty(value))
-                {
-                    //context.Errors.Add(new ArgumentException("A non-empty CustomMetadata value is required"));
-                }
+                context.Errors.Add(new ArgumentException("A non-empty CustomMetadata value is required"));
             }
         }
 
         public void ValidateCluster(TransformClusterValidationContext context)
         {
             // Check all clusters for a custom property and validate the associated transform data.
-            if (context.Cluster.Metadata?.TryGetValue("CustomMetadata", out var value) ?? false)
+            if ((context.Cluster.Metadata?.TryGetValue("CustomMetadata", out var value) ?? false) && string.IsNullOrEmpty(value))
             {
-                if (string.IsNullOrEmpty(value))
-                {
-                    //context.Errors.Add(new ArgumentException("A non-empty CustomMetadata value is required"));
-                }
+                context.Errors.Add(new ArgumentException("A non-empty CustomMetadata value is required"));
             }
         }
 

@@ -72,7 +72,6 @@ namespace ApiGw.SharedKernel.Middlewares
                     var clientId = claims.FirstOrDefault(c => c.Type == "client-id")?.Value;
                     var clientKey = claims.FirstOrDefault(c => c.Type == "client-key")?.Value;
                     var retailerDtoClaim = claims.FirstOrDefault(c => c.Type == "retailer-dto")?.Value;
-                    var sessionId = claims.FirstOrDefault(c => c.Type == "session_id")?.Value;
 
                     var xAuthValidRes = HeaderUtility.ParseXauthHeader(_logger, Convert.ToString(xAuthHeader), clientKey);
                     if (xAuthValidRes.IsFailure)
