@@ -9,7 +9,7 @@ namespace ApiGw.SharedKernel.Models
         /// <summary>
         /// as ewp retailerid or userid
         /// </summary>
-        public string RetailerId { get; set; }
+        public string? RetailerId { get; set; }
         public string RetailerPin { get; set; }
         public string ClientId { get; set; }
         public bool IsActive { get; set; } // 0 = false, 1 = true
