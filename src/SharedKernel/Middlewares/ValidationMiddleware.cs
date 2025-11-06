@@ -20,6 +20,8 @@ namespace ApiGw.SharedKernel.Middlewares
         private readonly ILogger<ValidationMiddleware> _logger;
         private readonly ProxyConfiguration _proxyConfig;
 
+        private const string contentType = "application/json";
+
 
         public ValidationMiddleware(ILogger<ValidationMiddleware> logger, RequestDelegate next, ICacheService cacheService, ProxyConfiguration configuration)
         {
@@ -43,7 +45,7 @@ namespace ApiGw.SharedKernel.Middlewares
 
                     // Always return 200
                     context.Response.StatusCode = StatusCodes.Status200OK;
-                    context.Response.ContentType = "application/json";
+                    context.Response.ContentType = contentType;
 
                     // Write the JSON response
                     await context.Response.WriteAsJsonAsync(errorResponse);
@@ -57,7 +59,7 @@ namespace ApiGw.SharedKernel.Middlewares
 
                     // Always return 200
                     context.Response.StatusCode = StatusCodes.Status200OK;
-                    context.Response.ContentType = "application/json";
+                    context.Response.ContentType = contentType;
 
                     // Write the JSON response
                     await context.Response.WriteAsJsonAsync(errorResponse);
@@ -79,7 +81,7 @@ namespace ApiGw.SharedKernel.Middlewares
 
                         // Always return 200
                         context.Response.StatusCode = StatusCodes.Status200OK;
-                        context.Response.ContentType = "application/json";
+                        context.Response.ContentType = contentType;
 
                         // Write the JSON response
                         await context.Response.WriteAsJsonAsync(errorResponse);
@@ -93,7 +95,7 @@ namespace ApiGw.SharedKernel.Middlewares
 
                         // Always return 200
                         context.Response.StatusCode = StatusCodes.Status200OK;
-                        context.Response.ContentType = "application/json";
+                        context.Response.ContentType = contentType;
 
                         // Write the JSON response
                         await context.Response.WriteAsJsonAsync(errorResponse);
@@ -111,7 +113,7 @@ namespace ApiGw.SharedKernel.Middlewares
 
                         // Always return 200
                         context.Response.StatusCode = StatusCodes.Status200OK;
-                        context.Response.ContentType = "application/json";
+                        context.Response.ContentType = contentType;
 
                         // Write the JSON response
                         await context.Response.WriteAsJsonAsync(errorResponse);

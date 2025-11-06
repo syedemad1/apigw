@@ -31,83 +31,48 @@ namespace ApiGw.SharedKernel.Transforms
 
         public void Apply(TransformBuilderContext context)
         {
-            // Ensure that this transform is applied only to HTTP requests.
             ArgumentNullException.ThrowIfNull(context);
 
             context.AddRequestTransform(async transformContext =>
             {
                 var request = transformContext.HttpContext.Request;
+                if (request.ContentType == null || !request.ContentType.Contains("application/x-www-form-urlencoded"))
+                    return;
 
-                // Check if the Content-Type is x-www-form-urlencoded
-                if (request.ContentType != null && request.ContentType.Contains("application/x-www-form-urlencoded")
-                && !string.IsNullOrWhiteSpace(request.Path.Value) && (request.Path.Value.Contains("connect/eagent") || request.Path.Value.Contains("connect/apigw")))
+                var path = request.Path.Value ?? string.Empty;
+                string? additionalData = null;
+                if (path.Contains("connect/eagent") || path.Contains("connect/apigw"))
                 {
-                    request.EnableBuffering();
-                    var requestReader = new StreamReader(request.Body);
-                    var content = await requestReader.ReadToEndAsync();
-
-                    request.Body.Position = 0;
-
-
-                    //// Add your custom key-value pairs
-                    //var additionalData = "client_id=RetailerApp&client_secret=retailerapp_secret"; // Replace with actual key-value pair(s)
-                    //var additionalData = $"client_id={clientId}&client_secret=dummy_secret&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                    var additionalData = $"grant_type=password&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                                                                                                                               //var additionalData = "client_id=dummyapp&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                    if (!string.IsNullOrEmpty(content) && content.Contains("refresh_token"))
-                    {
-                        additionalData = "";
-                    }
-
-
-                    var updatedBody = string.IsNullOrEmpty(content)
-                        ? additionalData
-                        : $"{content}&{additionalData}";
-
-                    //// Update the proxy request content
-                    transformContext.ProxyRequest.Content = new StringContent(
-                        updatedBody,
-                        Encoding.UTF8,
-                        "application/x-www-form-urlencoded");
-
-                    // Update Content-Length header
-                    transformContext.ProxyRequest.Content.Headers.ContentLength = updatedBody.Length;
+                    additionalData = "grant_type=password&username=dummy&password=dummy&scope=openid offline_access";
+                }
+                else if (path.Contains("connect/magicbox"))
+                {
+                    additionalData = "scope=openid offline_access";
                 }
 
-                if (request.ContentType != null && request.ContentType.Contains("application/x-www-form-urlencoded")
-               && !string.IsNullOrWhiteSpace(request.Path.Value) && request.Path.Value.Contains("connect/magicbox"))
+                if (additionalData == null || string.IsNullOrWhiteSpace(path))
+                    return;
+
+                request.EnableBuffering();
+                using var requestReader = new StreamReader(request.Body);
+                var content = await requestReader.ReadToEndAsync();
+                request.Body.Position = 0;
+
+                if (!string.IsNullOrEmpty(content) && content.Contains("refresh_token"))
                 {
-                    request.EnableBuffering();
-                    var requestReader = new StreamReader(request.Body);
-                    var content = await requestReader.ReadToEndAsync();
-
-                    request.Body.Position = 0;
-
-
-                    //// Add your custom key-value pairs
-                    //var additionalData = "client_id=RetailerApp&client_secret=retailerapp_secret"; // Replace with actual key-value pair(s)
-                    //var additionalData = $"client_id={clientId}&client_secret=dummy_secret&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                    var additionalData = $"scope=openid offline_access"; // Replace with actual key-value pair(s)
-                                                                                                                               //var additionalData = "client_id=dummyapp&username=dummy&password=dummy&scope=openid offline_access"; // Replace with actual key-value pair(s)
-                    if (!string.IsNullOrEmpty(content) && content.Contains("refresh_token"))
-                    {
-                        additionalData = "";
-                    }
-
-
-                    var updatedBody = string.IsNullOrEmpty(content)
-                        ? additionalData
-                        : $"{content}&{additionalData}";
-
-                    //// Update the proxy request content
-                    transformContext.ProxyRequest.Content = new StringContent(
-                        updatedBody,
-                        Encoding.UTF8,
-                        "application/x-www-form-urlencoded");
-
-                    // Update Content-Length header
-                    transformContext.ProxyRequest.Content.Headers.ContentLength = updatedBody.Length;
+                    additionalData = ""; // Do not add extra data
                 }
+
+                var updatedBody = string.IsNullOrEmpty(content)
+                    ? additionalData
+                    : $"{content}&{additionalData}";
+
+                transformContext.ProxyRequest.Content = new StringContent(
+                    updatedBody,
+                    Encoding.UTF8,
+                    "application/x-www-form-urlencoded");
+
+                transformContext.ProxyRequest.Content.Headers.ContentLength = updatedBody.Length;
             });
         }
     }
