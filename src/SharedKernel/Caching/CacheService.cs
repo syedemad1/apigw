@@ -7,12 +7,10 @@ namespace ApiGw.SharedKernel.Caching
     public class CacheService : ICacheService
     {
         private readonly IDistributedCache? _distributedCache;
-        private readonly TimeSpan _cacheExpirationTime;
 
         public CacheService(IDistributedCache? distributedCache)
         {
             _distributedCache = distributedCache;
-            _cacheExpirationTime = TimeSpan.FromMinutes(10);
         }
 
         public async Task<T?> GetAsync<T>(string cacheKey, CancellationToken cancellationToken = default)

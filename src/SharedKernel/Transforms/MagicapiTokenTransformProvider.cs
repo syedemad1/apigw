@@ -32,10 +32,7 @@ namespace ApiGw.SharedKernel.Transforms
         public void Apply(TransformBuilderContext context)
         {
             // Ensure that this transform is applied only to HTTP requests.
-            if (context == null)
-            {
-                throw new ArgumentNullException(nameof(context));
-            }
+            ArgumentNullException.ThrowIfNull(context);
 
             context.AddRequestTransform(async transformContext =>
             {
@@ -43,7 +40,7 @@ namespace ApiGw.SharedKernel.Transforms
 
                 // Check if the Content-Type is x-www-form-urlencoded
                 if (request.ContentType != null && request.ContentType.Contains("application/x-www-form-urlencoded")
-                && !string.IsNullOrWhiteSpace(request.Path.Value) && request.Path.Value.Contains("connect/eagent") || request.Path.Value.Contains("connect/apigw"))
+                && !string.IsNullOrWhiteSpace(request.Path.Value) && (request.Path.Value.Contains("connect/eagent") || request.Path.Value.Contains("connect/apigw")))
                 {
                     request.EnableBuffering();
                     var requestReader = new StreamReader(request.Body);

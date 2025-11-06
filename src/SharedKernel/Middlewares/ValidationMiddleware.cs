@@ -73,6 +73,19 @@ namespace ApiGw.SharedKernel.Middlewares
                     var clientKey = claims.FirstOrDefault(c => c.Type == "client-key")?.Value;
                     var retailerDtoClaim = claims.FirstOrDefault(c => c.Type == "retailer-dto")?.Value;
 
+                    if (string.IsNullOrEmpty(clientKey))
+                    {
+                        var errorResponse = AxaResult.Failure(new AxaError(ApiCodes.x_compute_missing, "Unable to get client-id from claims", ErrorType.Failure));
+
+                        // Always return 200
+                        context.Response.StatusCode = StatusCodes.Status200OK;
+                        context.Response.ContentType = "application/json";
+
+                        // Write the JSON response
+                        await context.Response.WriteAsJsonAsync(errorResponse);
+                        return;
+                    }
+
                     var xAuthValidRes = HeaderUtility.ParseXauthHeader(_logger, Convert.ToString(xAuthHeader), clientKey);
                     if (xAuthValidRes.IsFailure)
                     {
